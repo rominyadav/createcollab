@@ -1,9 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 
 import { exec } from "child_process";
-import { promisify } from "util";
-
-const execAsync = promisify(exec);
 
 export async function POST(request: NextRequest) {
   try {
@@ -30,12 +27,19 @@ export async function POST(request: NextRequest) {
 
     console.log("Starting transcoder with command:", dockerCmd);
 
-    // Run in background
-    execAsync(dockerCmd)
-      .then(() => console.log("Transcoding completed successfully"))
-      .catch((error) => {
-        console.error("Transcoding failed:", error);
-      });
+    // Run in background and log output
+    exec(dockerCmd, (error, stdout, stderr) => {
+      if (error) {
+        console.error(`[Transcoder] Docker exec error: ${error.message}`);
+        console.error("[Transcoder] Docker stderr:", stderr);
+        return;
+      }
+      console.log("[Transcoder] Docker stdout:", stdout);
+      if (stderr) {
+        console.warn("[Transcoder] Docker stderr:", stderr);
+      }
+      console.log("[Transcoder] Script finished.");
+    });
 
     return NextResponse.json({ success: true, message: "Transcoding started" });
   } catch (error) {

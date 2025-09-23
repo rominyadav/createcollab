@@ -144,7 +144,7 @@ export function Upload({ onClose }: UploadProps) {
         creatorId: user.id,
         creatorName: user.fullName || user.username || "Unknown",
         creatorAvatar:
-          user.firstName?.charAt(0) + user.lastName?.charAt(0) || "U",
+          `${user.firstName?.charAt(0) || ""}${user.lastName?.charAt(0) || ""}` || "U",
         aspectRatio: "9:16",
         category,
         type: "public",
