@@ -149,11 +149,13 @@ export function BrandUpload({ onClose, brandName }: BrandUploadProps) {
       });
 
       // Trigger transcoding
-      fetch("/api/transcode", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ videoId, storageId: videoFileId }),
-      }).catch(console.error);
+      if (process.env.NEXT_PUBLIC_DISABLE_TRANSCODING !== "true") {
+        fetch("/api/transcode", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ videoId, storageId: videoFileId }),
+        }).catch(console.error);
+      }
 
       setProgress(100);
 
