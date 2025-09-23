@@ -1,10 +1,6 @@
 "use client";
 
-import React, {
-  useCallback,
-  useEffect,
-  useState
-} from "react";
+import React, { useEffect, useState } from "react";
 
 import { useUser } from "@clerk/nextjs";
 import { useMutation, useQuery } from "convex/react";
@@ -48,32 +44,32 @@ interface VideoPlayerProps {
   onClose: () => void;
 }
 
-const VideoPlayer = React.memo(function VideoPlayer({
-  video,
-  onClose,
-}: VideoPlayerProps) {
+const VideoPlayer = React.memo(function VideoPlayer({ video, onClose }: VideoPlayerProps) {
   const { user } = useUser();
-
-  // Early return if video is not provided
-  if (!video) {
-    return null;
-  }
-
   const [likesCount, setLikesCount] = useState(
-    typeof video.likes === "number"
-      ? video.likes
-      : parseInt(video.likes as string) || 0
+    video
+      ? typeof video.likes === "number"
+        ? video.likes
+        : parseInt(video.likes as string) || 0
+      : 0
   );
 
-  // Get the actual file URL from Convex
-  const fileUrl = useQuery(api.videoFeeds.getFileUrl, {
-    fileId: video.videoFileId as any,
-  });
+  // Get video data including HLS URLs
+  const videoData = useQuery(
+    api.videoFeeds.getVideoById,
+    video ? { id: video._id as any } : "skip"
+  );
+
+  // Get the actual file URL from Convex (for non-transcoded videos)
+  const fileUrl = useQuery(
+    api.videoFeeds.getFileUrl,
+    videoData?.videoFileId ? { fileId: videoData.videoFileId } : "skip"
+  );
 
   // Check if user has liked this video
   const isLiked = useQuery(
     api.videoFeeds.checkUserLike,
-    user
+    user && video
       ? {
         videoId: video._id as any,
         userId: user.id,
@@ -83,28 +79,6 @@ const VideoPlayer = React.memo(function VideoPlayer({
 
   // Mutations
   const toggleLikeMutation = useMutation(api.videoFeeds.toggleLike);
-  const incrementViewsMutation = useMutation(api.videoFeeds.incrementViews);
-
-  // Only support DB videos now
-
-  const handleLike = useCallback(async () => {
-    if (!user) return;
-
-    try {
-      const result = await toggleLikeMutation({
-        videoId: video._id as any,
-        userId: user.id,
-      });
-
-      if (result) {
-        setLikesCount(result.count);
-      }
-    } catch (error) {
-      console.error("Failed to toggle like:", error);
-    }
-  }, [user, video._id, toggleLikeMutation]);
-
-
 
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
@@ -122,6 +96,39 @@ const VideoPlayer = React.memo(function VideoPlayer({
     };
   }, [onClose]);
 
+  const handleLike = async () => {
+    if (!user) return;
+    try {
+      const result = await toggleLikeMutation({
+        videoId: video._id as any,
+        userId: user.id,
+      });
+      if (result) {
+        setLikesCount(result.count);
+      }
+    } catch (error) {
+      console.error("Failed to toggle like:", error);
+    }
+  };
+
+  if (!video) {
+    return null;
+  }
+
+  // Get HLS URLs from storage IDs
+  const hlsStorageId =
+    videoData?.isTranscoded && videoData?.hlsUrls
+      ? videoData.hlsUrls.p720 ||
+      videoData.hlsUrls.p480 ||
+      videoData.hlsUrls.p360
+      : null;
+
+  // Use our HLS API to serve files with proper content-type
+  const hlsUrl = hlsStorageId ? `/api/hls?id=${hlsStorageId}` : null;
+
+  // Only support videos from our DB (no YouTube/TikTok)
+  const actualVideoUrl = videoData?.isTranscoded && hlsUrl ? hlsUrl : fileUrl || video.videoUrl;
+
   return (
     <div className="fixed inset-0 z-50 bg-black">
       {/* Close Button */}
@@ -138,17 +145,32 @@ const VideoPlayer = React.memo(function VideoPlayer({
       <div className="relative flex h-full items-center justify-center">
         {/* Video */}
         <div
-          className={`relative mx-auto w-full max-w-sm bg-black transition-opacity duration-150 ${video.aspectRatio === "16:9" ? "aspect-video" : "aspect-[9/16]"}`}
+          className={`relative mx-auto w-full max-w-sm bg-black transition-opacity duration-150 ${video.aspectRatio === "16:9" ? "aspect-video" : "aspect-[9/16]"
+            }`}
         >
-          {fileUrl ? (
-            <HLSVideoPlayer
-              key={video._id}
-              videoId={video._id}
-              fallbackUrl={fileUrl}
-              title={video.title}
-              autoPlay
-              className="absolute inset-0 h-full w-full"
-            />
+          {videoData?.isTranscoded && videoData?.hlsUrls ? (
+            // Play transcoded video with HLS player
+            <div className="absolute inset-0">
+              <HLSVideoPlayer
+                videoId={video._id}
+                hlsUrls={videoData.hlsUrls}
+                fallbackUrl={actualVideoUrl}
+                title={video.title}
+                autoPlay={true}
+                className="h-full w-full"
+              />
+            </div>
+          ) : actualVideoUrl ? (
+            // Regular video using HLS player
+            <div className="absolute inset-0">
+              <HLSVideoPlayer
+                videoId={video._id}
+                fallbackUrl={actualVideoUrl}
+                title={video.title}
+                autoPlay={true}
+                className="h-full w-full"
+              />
+            </div>
           ) : (
             <div className="absolute inset-0 flex items-center justify-center bg-gradient-to-br from-gray-800 to-gray-900">
               <div className="text-center text-white">

@@ -1,6 +1,6 @@
 "use client";
 
-import { HLSVideoPlayer } from "@/components/user-ui/hls-video-player";
+import { HLSVideoPlayer } from "./hls-video-player";
 
 interface VideoPlayerProps {
   videoUrl: string;
@@ -17,6 +17,7 @@ interface VideoPlayerProps {
     p1440?: string;
     p2160?: string;
   };
+  isTranscoded?: boolean;
 }
 
 export function VideoPlayer({
@@ -26,6 +27,7 @@ export function VideoPlayer({
   autoPlay = false,
   className = "",
   hlsUrls,
+  isTranscoded = false,
 }: VideoPlayerProps) {
   return (
     <HLSVideoPlayer

@@ -43,6 +43,7 @@ yarn-error.log*
 *.tsbuildinfo
 next-env.d.ts
 
+#md
 
 VIDEO_TRANSCODING_README.md
 SHADCN_MIGRATION_SUMMARY.md
