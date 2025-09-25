@@ -2,6 +2,17 @@
 
 import { useEffect, useState } from "react";
 
+import { Feed } from "../creator/feed";
+import { storage } from "../creator/utils/storage";
+import { VideoPlayer } from "../creator/video-player";
+import { BrandMobileNav } from "./brand-mobile-nav";
+import { BrandChats } from "./chats/brand-chats";
+import { CreateCampaign } from "./create-campaign/create-campaign";
+import { BrandMyCampaigns } from "./my-campaigns/brand-my-campaigns";
+import { BrandProfile } from "./profile/brand-profile";
+import { CreatorSearch } from "./search/creator-search";
+import { BrandUpload } from "./upload/brand-upload";
+import { BrandWallet } from "./wallet/brand-wallet";
 
 // Define Creator type locally to avoid import error
 interface Creator {
@@ -14,21 +25,18 @@ interface Creator {
   email: string;
   bio: string;
   socialLinks: string[];
-  pricing: any;
-  videos?: any[];
+  pricing: {
+    rate: number;
+    currency: string;
+    type: string;
+  };
+  videos?: {
+    id: string;
+    title: string;
+    url: string;
+    thumbnail?: string;
+  }[];
 }
-
-import { Feed } from "../creator/feed";
-import { storage } from "../creator/utils/storage";
-import { VideoPlayer } from "../creator/video-player";
-import { BrandMobileNav } from "./brand-mobile-nav";
-import { BrandChats } from "./chats/brand-chats";
-import { CreateCampaign } from "./create-campaign/create-campaign";
-import { BrandMyCampaigns } from "./my-campaigns/brand-my-campaigns";
-import { BrandProfile } from "./profile/brand-profile";
-import { CreatorSearch } from "./search/creator-search";
-import { BrandUpload } from "./upload/brand-upload";
-import { BrandWallet } from "./wallet/brand-wallet";
 
 interface Brand {
   id: number;

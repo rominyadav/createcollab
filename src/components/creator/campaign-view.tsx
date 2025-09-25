@@ -1,12 +1,8 @@
 import {
-  Calendar,
-  Clock,
   DollarSign,
   FileText,
   Gift,
-  Globe,
   Heart,
-  MapPin,
   Send,
   Share2,
   Target,

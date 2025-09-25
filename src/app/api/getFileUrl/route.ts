@@ -38,8 +38,13 @@ export async function POST(request: NextRequest) {
     return NextResponse.json(fileUrl);
   } catch (error) {
     console.error("Get file URL error:", error);
+
+    // Handle TypeScript unknown error type
+    const errorMessage =
+      error instanceof Error ? error.message : "Unknown error occurred";
+
     return NextResponse.json(
-      { error: "Failed to get file URL", details: error.message },
+      { error: "Failed to get file URL", details: errorMessage },
       { status: 500 }
     );
   }

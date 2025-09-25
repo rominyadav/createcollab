@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 
 import { useMutation } from "convex/react";
 import Hls from "hls.js";
@@ -20,9 +20,10 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-import { Slider } from "@/components/ui/slider";
 
 import { api } from "@/lib/convex-api";
+
+import { Id } from "../../../convex/_generated/dataModel";
 
 interface HLSVideoPlayerProps {
   videoId?: string;
@@ -57,7 +58,6 @@ export function HLSVideoPlayer({
   videoId,
   hlsUrls,
   fallbackUrl,
-  title,
   autoPlay = false,
   className = "",
   videoData,
@@ -81,7 +81,9 @@ export function HLSVideoPlayer({
     Array<{ key: string; label: string; url: string }>
   >([]);
   const [hasTrackedView, setHasTrackedView] = useState(false);
+  const [isLoading, setIsLoading] = useState(false);
   const timeoutRef = useRef<NodeJS.Timeout | null>(null);
+  const loadingRef = useRef<boolean>(false);
 
   const incrementViews = useMutation(api.videoFeeds.incrementViews);
 
@@ -95,16 +97,32 @@ export function HLSVideoPlayer({
     hideControlsAfterDelay();
   };
 
-  const togglePlay = () => {
+  const togglePlay = useCallback(() => {
     const video = videoRef.current;
     if (!video) return;
     if (isPlaying) {
       video.pause();
+      setIsPlaying(false);
     } else {
-      video.play();
+      // If video is ready, play immediately. Otherwise, wait for canplay
+      if (video.readyState >= 3) {
+        // HAVE_FUTURE_DATA
+        video.play().catch((err) => {
+          console.warn("Play error:", err);
+        });
+        setIsPlaying(true);
+      } else {
+        const onCanPlay = () => {
+          video.play().catch((err) => {
+            console.warn("Play error:", err);
+          });
+          setIsPlaying(true);
+          video.removeEventListener("canplay", onCanPlay);
+        };
+        video.addEventListener("canplay", onCanPlay, { once: true });
+      }
     }
-    setIsPlaying(!isPlaying);
-  };
+  }, [isPlaying]);
 
   // Keyboard support
   useEffect(() => {
@@ -184,22 +202,50 @@ export function HLSVideoPlayer({
         qualities.find((q) => q.key === autoQuality) || qualities[1];
       if (selectedQuality && selectedQuality.url) {
         if (Hls.isSupported()) {
-          const hls = new Hls();
+          const hls = new Hls({
+            enableWorker: false, // Prevent worker conflicts
+            lowLatencyMode: false,
+            maxBufferLength: 30, // Reduce memory usage
+          });
           hlsRef.current = hls;
           hls.loadSource(selectedQuality.url);
           hls.attachMedia(video);
           hls.on(Hls.Events.MANIFEST_PARSED, () => {
-            if (autoPlay) video.play().catch(() => {});
+            if (autoPlay) {
+              const onCanPlay = () => {
+                video.play().catch((error) => {
+                  console.warn("Autoplay interrupted:", error);
+                });
+                video.removeEventListener("canplay", onCanPlay);
+              };
+              video.addEventListener("canplay", onCanPlay, { once: true });
+            }
           });
         } else if (video.canPlayType("application/vnd.apple.mpegurl")) {
           video.src = selectedQuality.url;
-          if (autoPlay) video.play().catch(() => {});
+          if (autoPlay) {
+            const onCanPlay = () => {
+              video.play().catch((error) => {
+                console.warn("Autoplay interrupted:", error);
+              });
+              video.removeEventListener("canplay", onCanPlay);
+            };
+            video.addEventListener("canplay", onCanPlay, { once: true });
+          }
         }
         setCurrentQuality(selectedQuality.key);
       }
     } else if (actualFallbackUrl) {
       video.src = actualFallbackUrl;
-      if (autoPlay) video.play().catch(() => {});
+      if (autoPlay) {
+        const onCanPlay = () => {
+          video.play().catch((error) => {
+            console.warn("Fallback autoplay interrupted:", error);
+          });
+          video.removeEventListener("canplay", onCanPlay);
+        };
+        video.addEventListener("canplay", onCanPlay, { once: true });
+      }
     }
 
     const updateTime = () => setCurrentTime(video.currentTime);
@@ -258,7 +304,7 @@ export function HLSVideoPlayer({
     }
   };
 
-  const changeQuality = (qualityKey: string) => {
+  const changeQuality = async (qualityKey: string) => {
     const video = videoRef.current;
     if (!video) return;
     const quality = availableQualities.find((q) => q.key === qualityKey);
@@ -267,24 +313,48 @@ export function HLSVideoPlayer({
     const currentTime = video.currentTime;
     const wasPlaying = !video.paused;
 
+    // Pause first to prevent AbortError
+    if (wasPlaying) {
+      video.pause();
+    }
+
     if (hlsRef.current) {
       hlsRef.current.destroy();
       hlsRef.current = null;
     }
 
+    // Wait for cleanup before new play()
+    await new Promise((resolve) => setTimeout(resolve, 100));
+
     if (Hls.isSupported()) {
-      const hls = new Hls();
+      const hls = new Hls({
+        enableWorker: false, // Prevent worker conflicts
+        lowLatencyMode: false,
+        maxBufferLength: 30, // Reduce memory usage
+      });
       hlsRef.current = hls;
       hls.loadSource(quality.url);
       hls.attachMedia(video);
-      hls.on(Hls.Events.MANIFEST_PARSED, () => {
+      hls.on(Hls.Events.MANIFEST_PARSED, async () => {
         video.currentTime = currentTime;
-        if (wasPlaying) video.play();
+        if (wasPlaying) {
+          try {
+            await video.play();
+          } catch (error) {
+            console.warn("Play interrupted:", error);
+          }
+        }
       });
     } else if (video.canPlayType("application/vnd.apple.mpegurl")) {
       video.src = quality.url;
       video.currentTime = currentTime;
-      if (wasPlaying) video.play();
+      if (wasPlaying) {
+        try {
+          await video.play();
+        } catch (error) {
+          console.warn("Play interrupted:", error);
+        }
+      }
     }
 
     setCurrentQuality(qualityKey);
@@ -310,7 +380,7 @@ export function HLSVideoPlayer({
           onPlay={() => {
             setIsPlaying(true);
             if (videoId && !hasTrackedView) {
-              incrementViews({ id: videoId as any });
+              incrementViews({ id: videoId as Id<"videoFeeds"> });
               setHasTrackedView(true);
             }
           }}

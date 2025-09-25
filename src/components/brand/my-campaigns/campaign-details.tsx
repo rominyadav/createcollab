@@ -6,7 +6,6 @@ import {
   Calendar,
   CheckCircle,
   Clock,
-  DollarSign,
   Eye,
   MessageSquare,
   Play,

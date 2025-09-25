@@ -1,5 +1,6 @@
 "use client";
 
+import Image from "next/image";
 import { useState } from "react";
 
 import { useUser } from "@clerk/nextjs";
@@ -14,7 +15,6 @@ import { Progress } from "@/components/ui/progress";
 import { Textarea } from "@/components/ui/textarea";
 
 import { api } from "@/lib/convex-api";
-import { getConvexFileUrl } from "@/lib/convex-client";
 
 interface UploadProps {
   onClose: () => void;
@@ -144,7 +144,8 @@ export function Upload({ onClose }: UploadProps) {
         creatorId: user.id,
         creatorName: user.fullName || user.username || "Unknown",
         creatorAvatar:
-          `${user.firstName?.charAt(0) || ""}${user.lastName?.charAt(0) || ""}` || "U",
+          `${user.firstName?.charAt(0) || ""}${user.lastName?.charAt(0) || ""}` ||
+          "U",
         aspectRatio: "9:16",
         category,
         type: "public",
@@ -282,10 +283,12 @@ export function Upload({ onClose }: UploadProps) {
             ) : (
               <div className="rounded-lg border border-gray-200 p-3 dark:border-slate-600">
                 <div className="flex items-center gap-3">
-                  <img
+                  <Image
                     src={URL.createObjectURL(selectedThumbnail)}
                     alt="Thumbnail preview"
-                    className="h-16 w-16 rounded object-cover"
+                    width={64}
+                    height={64}
+                    className="rounded object-cover"
                   />
                   <div className="min-w-0 flex-1">
                     <p className="truncate text-sm font-medium text-gray-900 dark:text-white">
