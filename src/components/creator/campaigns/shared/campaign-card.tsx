@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 
-import { Calendar, Clock, Eye, Upload, Users } from "lucide-react";
+import { Calendar, Eye, Upload, Users } from "lucide-react";
 
 import { CampaignView } from "@/components/creator/campaign-view";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";

@@ -4,19 +4,15 @@ import React, { useEffect, useState } from "react";
 
 import { useUser } from "@clerk/nextjs";
 import { useMutation, useQuery } from "convex/react";
-import {
-  Heart,
-  MessageCircle,
-  MoreVertical,
-  Share,
-  X
-} from "lucide-react";
+import { Heart, MessageCircle, MoreVertical, Share, X } from "lucide-react";
 
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
 import { HLSVideoPlayer } from "@/components/user-ui/hls-video-player";
 
 import { api } from "@/lib/convex-api";
+
+import { Id } from "../../../convex/_generated/dataModel";
 
 interface Video {
   _id: string;
@@ -44,7 +40,10 @@ interface VideoPlayerProps {
   onClose: () => void;
 }
 
-const VideoPlayer = React.memo(function VideoPlayer({ video, onClose }: VideoPlayerProps) {
+const VideoPlayer = React.memo(function VideoPlayer({
+  video,
+  onClose,
+}: VideoPlayerProps) {
   const { user } = useUser();
   const [likesCount, setLikesCount] = useState(
     video
@@ -57,7 +56,7 @@ const VideoPlayer = React.memo(function VideoPlayer({ video, onClose }: VideoPla
   // Get video data including HLS URLs
   const videoData = useQuery(
     api.videoFeeds.getVideoById,
-    video ? { id: video._id as any } : "skip"
+    video ? { id: video._id as Id<"videoFeeds"> } : "skip"
   );
 
   // Get the actual file URL from Convex (for non-transcoded videos)
@@ -71,9 +70,9 @@ const VideoPlayer = React.memo(function VideoPlayer({ video, onClose }: VideoPla
     api.videoFeeds.checkUserLike,
     user && video
       ? {
-        videoId: video._id as any,
-        userId: user.id,
-      }
+          videoId: video._id as Id<"videoFeeds">,
+          userId: user.id,
+        }
       : "skip"
   );
 
@@ -100,7 +99,7 @@ const VideoPlayer = React.memo(function VideoPlayer({ video, onClose }: VideoPla
     if (!user) return;
     try {
       const result = await toggleLikeMutation({
-        videoId: video._id as any,
+        videoId: video._id as Id<"videoFeeds">,
         userId: user.id,
       });
       if (result) {
@@ -119,15 +118,16 @@ const VideoPlayer = React.memo(function VideoPlayer({ video, onClose }: VideoPla
   const hlsStorageId =
     videoData?.isTranscoded && videoData?.hlsUrls
       ? videoData.hlsUrls.p720 ||
-      videoData.hlsUrls.p480 ||
-      videoData.hlsUrls.p360
+        videoData.hlsUrls.p480 ||
+        videoData.hlsUrls.p360
       : null;
 
   // Use our HLS API to serve files with proper content-type
   const hlsUrl = hlsStorageId ? `/api/hls?id=${hlsStorageId}` : null;
 
   // Only support videos from our DB (no YouTube/TikTok)
-  const actualVideoUrl = videoData?.isTranscoded && hlsUrl ? hlsUrl : fileUrl || video.videoUrl;
+  const actualVideoUrl =
+    videoData?.isTranscoded && hlsUrl ? hlsUrl : fileUrl || video.videoUrl;
 
   return (
     <div className="fixed inset-0 z-50 bg-black">
@@ -145,8 +145,9 @@ const VideoPlayer = React.memo(function VideoPlayer({ video, onClose }: VideoPla
       <div className="relative flex h-full items-center justify-center">
         {/* Video */}
         <div
-          className={`relative mx-auto w-full max-w-sm bg-black transition-opacity duration-150 ${video.aspectRatio === "16:9" ? "aspect-video" : "aspect-[9/16]"
-            }`}
+          className={`relative mx-auto w-full max-w-sm bg-black transition-opacity duration-150 ${
+            video.aspectRatio === "16:9" ? "aspect-video" : "aspect-[9/16]"
+          }`}
         >
           {videoData?.isTranscoded && videoData?.hlsUrls ? (
             // Play transcoded video with HLS player
@@ -259,4 +260,3 @@ const VideoPlayer = React.memo(function VideoPlayer({ video, onClose }: VideoPla
 });
 
 export { VideoPlayer };
-

@@ -15,7 +15,6 @@ import {
   Linkedin,
   LogOut,
   MapPin,
-  Settings,
   Twitter,
   User,
   Users,
@@ -23,15 +22,15 @@ import {
 
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { PageHeader } from "@/components/user-ui/page-header";
 
 import { api } from "../../../../convex/_generated/api";
+import { Id } from "../../../../convex/_generated/dataModel";
 
 interface Brand {
-  _id: string;
+  _id: Id<"brands">;
   clerkId: string;
   companyName: string;
   industry: string;
@@ -61,7 +60,7 @@ interface Brand {
     registrationNumber?: string;
   };
   adminUsers: Array<{
-    userId: string;
+    userId: Id<"users">;
     role: string;
     phone: string;
     isPrimary: boolean;
@@ -75,7 +74,7 @@ interface Brand {
 }
 
 interface User {
-  _id: string;
+  _id: Id<"users">;
   clerkId: string;
   email: string;
   name: string;

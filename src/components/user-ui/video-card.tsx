@@ -1,5 +1,6 @@
 "use client";
 
+import Image from "next/image";
 import * as React from "react";
 
 import { useQuery } from "convex/react";
@@ -11,6 +12,8 @@ import { Card } from "@/components/ui/card";
 
 import { api } from "@/lib/convex-api";
 import { cn } from "@/lib/utils";
+
+import { Id } from "../../../convex/_generated/dataModel";
 
 interface VideoCardProps {
   id?: number;
@@ -56,7 +59,7 @@ export function VideoCard({
   // Get real-time video data for updated counts
   const videoData = useQuery(
     api.videoFeeds.getVideoById,
-    _id ? { id: _id as any } : "skip"
+    _id ? { id: _id as Id<"videoFeeds"> } : "skip"
   );
 
   // Get thumbnail URL if available
@@ -81,10 +84,12 @@ export function VideoCard({
         {/* Video Thumbnail */}
         <div className="from-muted to-muted/80 absolute inset-0 flex items-center justify-center bg-gradient-to-br">
           {thumbnailUrl ? (
-            <img
+            <Image
               src={thumbnailUrl}
               alt={title}
-              className="absolute inset-0 h-full w-full object-cover"
+              fill
+              className="object-cover"
+              sizes="(max-width: 768px) 100vw, (max-width: 1200px) 50vw, 33vw"
             />
           ) : (
             <div className="text-center">

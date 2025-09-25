@@ -1,5 +1,6 @@
 import { v } from "convex/values";
 import { mutation, query } from "./_generated/server";
+import { Id } from "./_generated/dataModel";
 
 export const createVideoFeed = mutation({
   args: {
@@ -167,10 +168,10 @@ export const updateTranscodingStatus = mutation({
     status: v.union(v.literal("pending"), v.literal("processing"), v.literal("completed"), v.literal("failed"))
   },
   handler: async (ctx, args) => {
-    const video = await ctx.db.get(args.videoId as any);
+    const video = await ctx.db.get(args.videoId as Id<"videoFeeds">);
     if (!video) return null;
     
-    await ctx.db.patch(args.videoId as any, {
+    await ctx.db.patch(args.videoId as Id<"videoFeeds">, {
       transcodingStatus: args.status
     });
     return true;

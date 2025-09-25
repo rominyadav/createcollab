@@ -13,6 +13,9 @@ const compat = new FlatCompat({
 const eslintConfig = [
   ...compat.extends("next/core-web-vitals", "next/typescript"),
   eslintConfigPrettier,
+  {
+    ignores: [".next/**", "transcoded/**", "convex/_generated/**", "docker/**"],
+  },
 ];
 
 export default eslintConfig;

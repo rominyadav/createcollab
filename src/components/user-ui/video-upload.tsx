@@ -22,6 +22,8 @@ import { Textarea } from "@/components/ui/textarea";
 
 import { api } from "@/lib/convex-api";
 
+import { Id } from "../../../convex/_generated/dataModel";
+
 interface VideoUploadProps {
   onUploadComplete?: () => void;
   campaignId?: string;
@@ -111,7 +113,7 @@ export function VideoUpload({
           user.firstName?.charAt(0) + user.lastName?.charAt(0) || "U",
         aspectRatio: "9:16",
         category,
-        campaignId: campaignId as any,
+        campaignId: campaignId as Id<"campaigns"> | undefined,
         campaignName,
         type,
       });
