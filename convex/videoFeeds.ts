@@ -236,14 +236,24 @@ export const completeTranscoding = mutation({
     
     console.log('Video updated successfully');
     
-    // Delete raw video file but keep videoFileId for now
-    try {
-      if (video.videoFileId) {
-        await ctx.storage.delete(video.videoFileId);
-        console.log('Raw video deleted successfully');
+    // Only delete the raw video if transcoding was successful
+    const isTranscodingSuccessful = Object.values(args.hlsUrls).some(url => url !== undefined);
+
+    if (isTranscodingSuccessful) {
+      try {
+        if (video.videoFileId) {
+          await ctx.storage.delete(video.videoFileId);
+          console.log('Raw video deleted successfully');
+        }
+      } catch (error) {
+        console.error('Failed to delete raw video:', error);
       }
-    } catch (error) {
-      console.error('Failed to delete raw video:', error);
+    } else {
+      console.log('Transcoding failed or produced no HLS files. Raw video was not deleted.');
+      // Optionally, you could update the status to 'failed' here
+      await ctx.db.patch(args.videoId, {
+        transcodingStatus: "failed"
+      });
     }
     
     return { success: true, message: "Transcoding completed and raw video deleted" };

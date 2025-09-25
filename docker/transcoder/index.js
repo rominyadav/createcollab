@@ -54,17 +54,18 @@ function transcodeToHLS(
   originalHeight
 ) {
   return new Promise((resolve, reject) => {
-    if (
-      resolution.width > originalWidth ||
-      resolution.height > originalHeight
-    ) {
+    // For vertical videos, we only care about matching the height.
+    // We'll scale the width automatically to preserve aspect ratio.
+    if (resolution.height > originalHeight) {
       return resolve(null);
     }
 
     const outputPath = path.join(outputDir, `${resolution.name}.m3u8`);
     const segmentPath = path.join(outputDir, `${resolution.name}_%03d.ts`);
 
-    const cmd = `ffmpeg -i "${inputPath}" -c:v libx264 -c:a aac -b:v ${resolution.bitrate} -vf scale=${resolution.width}:${resolution.height} -f hls -hls_time 10 -hls_list_size 0 -hls_segment_filename "${segmentPath}" "${outputPath}"`;
+    // Use -1 for width to maintain aspect ratio based on the new height
+    // Use -2 for width to maintain aspect ratio and ensure the value is divisible by 2.
+    const cmd = `ffmpeg -i "${inputPath}" -c:v libx264 -c:a aac -b:v ${resolution.bitrate} -vf "scale=-2:${resolution.height}" -f hls -hls_time 10 -hls_list_size 0 -hls_segment_filename "${segmentPath}" "${outputPath}"`;
 
     exec(cmd, (error) => {
       if (error) return reject(error);

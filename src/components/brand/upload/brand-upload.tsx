@@ -132,7 +132,7 @@ export function BrandUpload({ onClose, brandName }: BrandUploadProps) {
       const videoUrl = videoFileId; // We'll get the actual URL in the component
 
       // Create video record
-      await createVideoFeed({
+      const videoId = await createVideoFeed({
         title,
         description,
         videoFileId,
@@ -147,6 +147,15 @@ export function BrandUpload({ onClose, brandName }: BrandUploadProps) {
         category,
         type: "public",
       });
+
+      // Trigger transcoding
+      if (process.env.NEXT_PUBLIC_DISABLE_TRANSCODING !== "true") {
+        fetch("/api/transcode", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ videoId, storageId: videoFileId }),
+        }).catch(console.error);
+      }
 
       setProgress(100);
 
