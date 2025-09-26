@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { useFormContext } from "react-hook-form";
 
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
@@ -9,54 +10,48 @@ import { Label } from "@/components/ui/label";
 
 import type { BrandOnboardingData } from "../brand-onboarding";
 
+
 interface BrandStep3Props {
-  formData: BrandOnboardingData;
-  updateFormData: (updates: Partial<BrandOnboardingData>) => void;
   onNext: () => void;
   onBack: () => void;
 }
 
-export default function BrandStep3Documents({
-  formData,
-  updateFormData,
-  onNext,
-  onBack,
-}: BrandStep3Props) {
-  const [taxType, setTaxType] = useState<"pan" | "vat">(
-    formData.documents.panNumber
-      ? "pan"
-      : formData.documents.vatNumber
-        ? "vat"
-        : "pan"
-  );
+import { useEffect } from "react";
+
+export default function BrandStep3Documents({ onNext, onBack }: BrandStep3Props) {
+  const { setValue, getValues, watch } = useFormContext<BrandOnboardingData>();
+  const documents = watch("documents");
+  const [taxType, setTaxType] = useState<"pan" | "vat">("pan");
+  useEffect(() => {
+    if (documents.panNumber) {
+      setTaxType("pan");
+    } else if (documents.vatNumber) {
+      setTaxType("vat");
+    }
+  }, [documents.panNumber, documents.vatNumber]);
 
   const updateDocuments = (
     field: keyof BrandOnboardingData["documents"],
     value: string
   ) => {
-    updateFormData({
-      documents: {
-        ...formData.documents,
-        [field]: value,
-      },
-    });
+    setValue(`documents.${field}`, value);
   };
 
   const handleTaxTypeChange = (type: "pan" | "vat") => {
     setTaxType(type);
     // Clear the other tax field when switching
     if (type === "pan") {
-      updateDocuments("vatNumber", "");
+      setValue("documents.vatNumber", "");
     } else {
-      updateDocuments("panNumber", "");
+      setValue("documents.panNumber", "");
     }
   };
 
   const hasTaxNumber =
     taxType === "pan"
-      ? formData.documents.panNumber
-      : formData.documents.vatNumber;
-  const isFormValid = hasTaxNumber && formData.documents.companyRegistration;
+      ? documents.panNumber
+      : documents.vatNumber;
+  const isFormValid = hasTaxNumber && documents.companyRegistration;
 
   return (
     <div className="animate-in fade-in-50 space-y-6 duration-300">
@@ -105,9 +100,9 @@ export default function BrandStep3Documents({
                 <Input
                   id="panNumber"
                   placeholder="ABCDE1234F"
-                  value={formData.documents.panNumber}
+                  value={documents.panNumber}
                   onChange={(e) =>
-                    updateDocuments("panNumber", e.target.value.toUpperCase())
+                    updateDocuments("panNumber", (e.target.value || "").toUpperCase())
                   }
                   maxLength={10}
                   className="font-mono"
@@ -122,9 +117,9 @@ export default function BrandStep3Documents({
                 <Input
                   id="vatNumber"
                   placeholder="VAT123456789"
-                  value={formData.documents.vatNumber}
+                  value={documents.vatNumber}
                   onChange={(e) =>
-                    updateDocuments("vatNumber", e.target.value.toUpperCase())
+                    updateDocuments("vatNumber", (e.target.value || "").toUpperCase())
                   }
                   maxLength={15}
                   className="font-mono"
@@ -155,11 +150,11 @@ export default function BrandStep3Documents({
             <Input
               id="companyRegistration"
               placeholder="REG123456789"
-              value={formData.documents.companyRegistration}
+              value={documents.companyRegistration}
               onChange={(e) =>
                 updateDocuments(
                   "companyRegistration",
-                  e.target.value.toUpperCase()
+                  (e.target.value || "").toUpperCase()
                 )
               }
               maxLength={20}
@@ -186,11 +181,11 @@ export default function BrandStep3Documents({
             <Input
               id="registrationNumber"
               placeholder="COMP001/2024"
-              value={formData.documents.registrationNumber}
+              value={documents.registrationNumber}
               onChange={(e) =>
                 updateDocuments(
                   "registrationNumber",
-                  e.target.value.toUpperCase()
+                  (e.target.value || "").toUpperCase()
                 )
               }
               maxLength={20}

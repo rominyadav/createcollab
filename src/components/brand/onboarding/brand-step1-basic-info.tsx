@@ -1,58 +1,22 @@
 "use client";
 
-import { zodResolver } from "@hookform/resolvers/zod";
-import { useForm } from "react-hook-form";
+import { useFormContext } from "react-hook-form";
 
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 
-import {
-  type BrandStep1Data,
-  brandStep1Schema,
-} from "@/features/brand/schemas";
 
-import type { BrandOnboardingData } from "../brand-onboarding";
 
 interface BrandStep1Props {
-  formData: BrandOnboardingData;
-  updateFormData: (updates: Partial<BrandOnboardingData>) => void;
   onNext: () => void;
   onFinishLater: () => void;
 }
 
-export default function BrandStep1BasicInfo({
-  formData,
-  updateFormData,
-  onNext,
-  onFinishLater,
-}: BrandStep1Props) {
-  const {
-    register,
-    handleSubmit,
-    formState: { errors, isValid },
-    watch,
-  } = useForm<BrandStep1Data>({
-    resolver: zodResolver(brandStep1Schema),
-    defaultValues: {
-      companyName: formData.companyName,
-      industry: formData.industry,
-      email: formData.email,
-      phone: formData.phone,
-      website: formData.website,
-      description: formData.description,
-      founded: formData.founded,
-      employees: formData.employees,
-      revenue: formData.revenue,
-    },
-    mode: "onChange",
-  });
-
-  const watchedValues = watch();
-
-  const onSubmit = (data: BrandStep1Data) => {
-    updateFormData(data);
+export default function BrandStep1BasicInfo({ onNext, onFinishLater }: BrandStep1Props) {
+  const { register, handleSubmit, formState: { errors, isValid } } = useFormContext();
+  const onSubmit = () => {
     onNext();
   };
   const industries = [
@@ -101,7 +65,7 @@ export default function BrandStep1BasicInfo({
             placeholder="Enter company name"
             {...register("companyName")}
           />
-          {errors.companyName && (
+          {typeof errors.companyName?.message === "string" && (
             <p className="text-sm text-red-500">{errors.companyName.message}</p>
           )}
         </div>
@@ -120,7 +84,7 @@ export default function BrandStep1BasicInfo({
               </option>
             ))}
           </select>
-          {errors.industry && (
+          {typeof errors.industry?.message === "string" && (
             <p className="text-sm text-red-500">{errors.industry.message}</p>
           )}
         </div>
@@ -133,7 +97,7 @@ export default function BrandStep1BasicInfo({
             placeholder="contact@company.com"
             {...register("email")}
           />
-          {errors.email && (
+          {typeof errors.email?.message === "string" && (
             <p className="text-sm text-red-500">{errors.email.message}</p>
           )}
         </div>
@@ -145,7 +109,7 @@ export default function BrandStep1BasicInfo({
             placeholder="+977-1-4444444"
             {...register("phone")}
           />
-          {errors.phone && (
+          {typeof errors.phone?.message === "string" && (
             <p className="text-sm text-red-500">{errors.phone.message}</p>
           )}
         </div>
@@ -157,7 +121,7 @@ export default function BrandStep1BasicInfo({
             placeholder="https://www.company.com"
             {...register("website")}
           />
-          {errors.website && (
+          {typeof errors.website?.message === "string" && (
             <p className="text-sm text-red-500">{errors.website.message}</p>
           )}
         </div>
@@ -165,7 +129,7 @@ export default function BrandStep1BasicInfo({
         <div className="space-y-2">
           <Label htmlFor="founded">Founded Year *</Label>
           <Input id="founded" placeholder="2020" {...register("founded")} />
-          {errors.founded && (
+          {typeof errors.founded?.message === "string" && (
             <p className="text-sm text-red-500">{errors.founded.message}</p>
           )}
         </div>
@@ -184,7 +148,7 @@ export default function BrandStep1BasicInfo({
               </option>
             ))}
           </select>
-          {errors.employees && (
+          {typeof errors.employees?.message === "string" && (
             <p className="text-sm text-red-500">{errors.employees.message}</p>
           )}
         </div>
@@ -203,7 +167,7 @@ export default function BrandStep1BasicInfo({
               </option>
             ))}
           </select>
-          {errors.revenue && (
+          {typeof errors.revenue?.message === "string" && (
             <p className="text-sm text-red-500">{errors.revenue.message}</p>
           )}
         </div>
@@ -218,7 +182,7 @@ export default function BrandStep1BasicInfo({
           rows={3}
           className="resize-none"
         />
-        {errors.description && (
+        {typeof errors.description?.message === "string" && (
           <p className="text-sm text-red-500">{errors.description.message}</p>
         )}
       </div>

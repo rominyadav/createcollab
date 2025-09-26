@@ -1,7 +1,8 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useEffect, useState } from "react";
+import React, { useEffect } from "react";
+import { FormProvider, useForm } from "react-hook-form";
 
 import { useUser } from "@clerk/nextjs";
 import { useMutation, useQuery } from "convex/react";
@@ -58,39 +59,43 @@ export interface BrandOnboardingData {
   }>;
 }
 
-export default function BrandOnboarding() {
+export default function BrandOnboarding({ step }: { step?: number }) {
   const router = useRouter();
-  const [currentStep, setCurrentStep] = useState(1);
-  const [formData, setFormData] = useState<BrandOnboardingData>({
-    companyName: "",
-    industry: "",
-    email: "",
-    phone: "",
-    website: "",
-    description: "",
-    founded: "",
-    employees: "",
-    revenue: "",
-    socialMedia: {
-      facebook: { connected: false },
-      instagram: { connected: false },
-      twitter: { connected: false },
-      linkedin: { connected: false },
+  const [currentStep, setCurrentStep] = React.useState(step ?? 1);
+  const methods = useForm<BrandOnboardingData>({
+    defaultValues: {
+      companyName: "",
+      industry: "",
+      email: "",
+      phone: "",
+      website: "",
+      description: "",
+      founded: "",
+      employees: "",
+      revenue: "",
+      socialMedia: {
+        facebook: { connected: false },
+        instagram: { connected: false },
+        twitter: { connected: false },
+        linkedin: { connected: false },
+      },
+      location: {
+        address: "",
+        city: "",
+        country: "",
+        province: "",
+      },
+      documents: {
+        panNumber: "",
+        vatNumber: "",
+        companyRegistration: "",
+        registrationNumber: "",
+      },
+      adminUsers: [],
     },
-    location: {
-      address: "",
-      city: "",
-      country: "",
-      province: "",
-    },
-    documents: {
-      panNumber: "",
-      vatNumber: "",
-      companyRegistration: "",
-      registrationNumber: "",
-    },
-    adminUsers: [],
+    mode: "onTouched",
   });
+  const { setValue, getValues } = methods;
 
   const getProgressValue = () => {
     switch (currentStep) {
@@ -108,14 +113,48 @@ export default function BrandOnboarding() {
   };
 
   const handleNext = () => {
-    if (currentStep < 4) {
-      setCurrentStep(currentStep + 1);
+    if (typeof step === 'number') {
+      // In step-based routing, navigate to the next step route
+      const nextStep = step + 1;
+      let nextPath = '';
+      switch (nextStep) {
+        case 2:
+          nextPath = '/brand/onboarding/brand-presence'; break;
+        case 3:
+          nextPath = '/brand/onboarding/brand-documents'; break;
+        case 4:
+          nextPath = '/brand/onboarding/admin-users'; break;
+        default:
+          nextPath = '/brands'; break;
+      }
+      router.push(nextPath);
+    } else {
+      if (currentStep < 4) {
+        setCurrentStep(currentStep + 1);
+      }
     }
   };
 
   const handleBack = () => {
-    if (currentStep > 1) {
-      setCurrentStep(currentStep - 1);
+    if (typeof step === 'number') {
+      // In step-based routing, navigate to the previous step route
+      const prevStep = step - 1;
+      let prevPath = '';
+      switch (prevStep) {
+        case 1:
+          prevPath = '/brand/onboarding/brand-info'; break;
+        case 2:
+          prevPath = '/brand/onboarding/brand-presence'; break;
+        case 3:
+          prevPath = '/brand/onboarding/brand-documents'; break;
+        default:
+          prevPath = '/brands'; break;
+      }
+      router.push(prevPath);
+    } else {
+      if (currentStep > 1) {
+        setCurrentStep(currentStep - 1);
+      }
     }
   };
 
@@ -132,39 +171,36 @@ export default function BrandOnboarding() {
 
   // Pre-fill current user as primary admin
   useEffect(() => {
-    if (user && convexUser && formData.adminUsers.length === 0) {
-      setFormData((prev) => ({
-        ...prev,
-        adminUsers: [
-          {
-            userId: convexUser._id,
-            role: "",
-            phone: "",
-            isPrimary: true,
-          },
-        ],
-      }));
+    if (user && convexUser && getValues("adminUsers").length === 0) {
+      setValue("adminUsers", [
+        {
+          userId: convexUser._id,
+          role: "",
+          phone: "",
+          isPrimary: true,
+        },
+      ]);
     }
-  }, [user, convexUser, formData.adminUsers.length]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [user, convexUser]);
 
-  const handleSubmit = async () => {
+  const onSubmit = async (data: BrandOnboardingData) => {
     if (!user || !convexUser) return;
-
     try {
       const brandId = await createBrand({
         clerkId: user.id,
-        companyName: formData.companyName,
-        industry: formData.industry,
-        email: formData.email,
-        phone: formData.phone,
-        website: formData.website || undefined,
-        description: formData.description || undefined,
-        founded: formData.founded || undefined,
-        employees: formData.employees || undefined,
-        revenue: formData.revenue || undefined,
-        socialMedia: formData.socialMedia,
-        location: formData.location,
-        documents: formData.documents,
+        companyName: data.companyName,
+        industry: data.industry,
+        email: data.email,
+        phone: data.phone,
+        website: data.website || undefined,
+        description: data.description || undefined,
+        founded: data.founded || undefined,
+        employees: data.employees || undefined,
+        revenue: data.revenue || undefined,
+        socialMedia: data.socialMedia,
+        location: data.location,
+        documents: data.documents,
         // adminUsers removed, backend sets it
       });
       router.push(`/brand/${brandId}/${convexUser._id}`);
@@ -173,59 +209,51 @@ export default function BrandOnboarding() {
     }
   };
 
-  const updateFormData = (updates: Partial<BrandOnboardingData>) => {
-    setFormData((prev) => ({ ...prev, ...updates }));
-  };
-
+  // Use step prop if provided, otherwise use local state
+  const stepToShow = typeof step === 'number' ? step : currentStep;
   return (
-    <div className="flex min-h-screen items-center justify-center bg-gradient-to-br from-slate-50 to-slate-100 p-4">
-      <Card className="w-full max-w-2xl">
-        <CardHeader className="text-center">
-          <CardTitle className="bg-gradient-to-r from-emerald-600 to-teal-600 bg-clip-text text-2xl font-bold text-transparent">
-            Brand Onboarding
-          </CardTitle>
-          <p className="text-muted-foreground">
-            Step {currentStep} of 4 - Set up your brand profile
-          </p>
-          <div className="mt-4">
-            <Progress value={getProgressValue()} className="h-3" />
-          </div>
-        </CardHeader>
-        <CardContent>
-          {currentStep === 1 && (
-            <BrandStep1BasicInfo
-              formData={formData}
-              updateFormData={updateFormData}
-              onNext={handleNext}
-              onFinishLater={handleFinishLater}
-            />
-          )}
-          {currentStep === 2 && (
-            <BrandStep2SocialMedia
-              formData={formData}
-              updateFormData={updateFormData}
-              onNext={handleNext}
-              onBack={handleBack}
-            />
-          )}
-          {currentStep === 3 && (
-            <BrandStep3Documents
-              formData={formData}
-              updateFormData={updateFormData}
-              onNext={handleNext}
-              onBack={handleBack}
-            />
-          )}
-          {currentStep === 4 && (
-            <BrandStep4AdminUsers
-              formData={formData}
-              updateFormData={updateFormData}
-              onSubmit={handleSubmit}
-              onBack={handleBack}
-            />
-          )}
-        </CardContent>
-      </Card>
-    </div>
+    <FormProvider {...methods}>
+      <div className="flex min-h-screen items-center justify-center bg-gradient-to-br from-slate-50 to-slate-100 p-4">
+        <Card className="w-full max-w-2xl">
+          <CardHeader className="text-center">
+            <CardTitle className="bg-gradient-to-r from-emerald-600 to-teal-600 bg-clip-text text-2xl font-bold text-transparent">
+              Brand Onboarding
+            </CardTitle>
+            <p className="text-muted-foreground">
+              Step {stepToShow} of 4 - Set up your brand profile
+            </p>
+            <div className="mt-4">
+              <Progress value={getProgressValue()} className="h-3" />
+            </div>
+          </CardHeader>
+          <CardContent>
+            {stepToShow === 1 && (
+              <BrandStep1BasicInfo
+                onNext={handleNext}
+                onFinishLater={handleFinishLater}
+              />
+            )}
+            {stepToShow === 2 && (
+              <BrandStep2SocialMedia
+                onNext={handleNext}
+                onBack={handleBack}
+              />
+            )}
+            {stepToShow === 3 && (
+              <BrandStep3Documents
+                onNext={handleNext}
+                onBack={handleBack}
+              />
+            )}
+            {stepToShow === 4 && (
+              <BrandStep4AdminUsers
+                onSubmit={methods.handleSubmit(onSubmit)}
+                onBack={handleBack}
+              />
+            )}
+          </CardContent>
+        </Card>
+      </div>
+    </FormProvider>
   );
 }

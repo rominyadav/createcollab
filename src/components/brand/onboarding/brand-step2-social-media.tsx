@@ -6,11 +6,10 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Select } from "@/components/ui/select";
 
+import { useFormContext } from "react-hook-form";
 import type { BrandOnboardingData } from "../brand-onboarding";
 
 interface BrandStep2Props {
-  formData: BrandOnboardingData;
-  updateFormData: (updates: Partial<BrandOnboardingData>) => void;
   onNext: () => void;
   onBack: () => void;
 }
@@ -46,12 +45,9 @@ const socialPlatforms = [
   },
 ] as const;
 
-export default function BrandStep2SocialMedia({
-  formData,
-  updateFormData,
-  onNext,
-  onBack,
-}: BrandStep2Props) {
+function BrandStep2SocialMedia({ onNext, onBack }: BrandStep2Props) {
+  const { setValue, getValues, watch } = useFormContext<BrandOnboardingData>();
+  const formData = getValues();
   const locationData = {
     Nepal: {
       "Koshi Province": ["Jhapa", "Ilam", "Panchthar"],
@@ -75,12 +71,12 @@ export default function BrandStep2SocialMedia({
   const cities =
     formData.location.country === "Nepal" && formData.location.province
       ? locationData.Nepal[
-          formData.location.province as keyof typeof locationData.Nepal
-        ] || []
+      formData.location.province as keyof typeof locationData.Nepal
+      ] || []
       : formData.location.country === "India" && formData.location.province
         ? locationData.India[
-            formData.location.province as keyof typeof locationData.India
-          ] || []
+        formData.location.province as keyof typeof locationData.India
+        ] || []
         : [];
 
   const handleSocialConnect = (
@@ -93,51 +89,37 @@ export default function BrandStep2SocialMedia({
       twitter: "@YourBrand",
       linkedin: "Your Company",
     };
-
-    const isConnected = formData.socialMedia[platform].connected;
-
-    updateFormData({
-      socialMedia: {
-        ...formData.socialMedia,
-        [platform]: {
-          connected: !isConnected,
-          accountName: !isConnected ? mockAccountNames[platform] : undefined,
-        },
-      },
-    });
+    const isConnected = getValues(`socialMedia.${platform}.connected`);
+    setValue(`socialMedia.${platform}.connected`, !isConnected);
+    setValue(
+      `socialMedia.${platform}.accountName`,
+      !isConnected ? mockAccountNames[platform] : undefined
+    );
   };
 
   const updateLocation = (
     field: keyof BrandOnboardingData["location"],
     value: string
   ) => {
-    const updates: Partial<BrandOnboardingData["location"]> = {
-      [field]: value,
-    };
-
+    setValue(`location.${field}`, value);
     // Reset dependent fields when country or province changes
     if (field === "country") {
-      updates.province = "";
-      updates.city = "";
+      setValue("location.province", "");
+      setValue("location.city", "");
     } else if (field === "province") {
-      updates.city = "";
+      setValue("location.city", "");
     }
-
-    updateFormData({
-      location: {
-        ...formData.location,
-        ...updates,
-      },
-    });
   };
 
+  const location = watch("location");
   const isFormValid =
-    formData.location.address &&
-    formData.location.country &&
-    formData.location.province &&
-    formData.location.city;
+    location.address &&
+    location.country &&
+    location.province &&
+    location.city;
 
-  const connectedCount = Object.values(formData.socialMedia).filter(
+  const socialMedia = watch("socialMedia");
+  const connectedCount = Object.values(socialMedia).filter(
     (platform) => platform.connected
   ).length;
 
@@ -154,8 +136,8 @@ export default function BrandStep2SocialMedia({
 
         <div className="grid gap-3">
           {socialPlatforms.map((platform) => {
-            const isConnected = formData.socialMedia[platform.key].connected;
-            const accountName = formData.socialMedia[platform.key].accountName;
+            const isConnected = socialMedia[platform.key].connected;
+            const accountName = socialMedia[platform.key].accountName;
 
             return (
               <Card
@@ -213,7 +195,7 @@ export default function BrandStep2SocialMedia({
             <Label htmlFor="country">Country *</Label>
             <Select
               id="country"
-              value={formData.location.country}
+              value={location.country}
               onChange={(e) => updateLocation("country", e.target.value)}
               placeholder="Select country"
             >
@@ -225,16 +207,16 @@ export default function BrandStep2SocialMedia({
             </Select>
           </div>
 
-          {formData.location.country && (
+          {location.country && (
             <div className="space-y-2">
               <Label htmlFor="province">
                 {formData.location.country === "Nepal" ? "Province" : "State"} *
               </Label>
               <Select
                 id="province"
-                value={formData.location.province}
+                value={location.province}
                 onChange={(e) => updateLocation("province", e.target.value)}
-                placeholder={`Select ${formData.location.country === "Nepal" ? "province" : "state"}`}
+                placeholder={`Select ${location.country === "Nepal" ? "province" : "state"}`}
               >
                 {provinces.map((province) => (
                   <option key={province} value={province}>
@@ -245,12 +227,12 @@ export default function BrandStep2SocialMedia({
             </div>
           )}
 
-          {formData.location.province && (
+          {location.province && (
             <div className="space-y-2">
               <Label htmlFor="city">City *</Label>
               <Select
                 id="city"
-                value={formData.location.city}
+                value={location.city}
                 onChange={(e) => updateLocation("city", e.target.value)}
                 placeholder="Select city"
               >
@@ -268,7 +250,7 @@ export default function BrandStep2SocialMedia({
             <Input
               id="address"
               placeholder="123 Business Street"
-              value={formData.location.address}
+              value={location.address}
               onChange={(e) => updateLocation("address", e.target.value)}
             />
           </div>
@@ -302,3 +284,5 @@ export default function BrandStep2SocialMedia({
     </div>
   );
 }
+
+export default BrandStep2SocialMedia;

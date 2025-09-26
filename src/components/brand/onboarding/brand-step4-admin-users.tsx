@@ -9,22 +9,18 @@ import { Card, CardContent } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 
+import { useFormContext } from "react-hook-form";
 import { api } from "../../../../convex/_generated/api";
-import type { BrandOnboardingData } from "../brand-onboarding";
+
 
 interface BrandStep4Props {
-  formData: BrandOnboardingData;
-  updateFormData: (updates: Partial<BrandOnboardingData>) => void;
   onSubmit: () => void;
   onBack: () => void;
 }
 
-export default function BrandStep4AdminUsers({
-  formData,
-  updateFormData,
-  onSubmit,
-  onBack,
-}: BrandStep4Props) {
+export default function BrandStep4AdminUsers({ onSubmit, onBack }: BrandStep4Props) {
+  const { setValue, getValues, watch } = useFormContext();
+  const adminUsers = watch("adminUsers");
   const { user } = useUser();
   const convexUser = useQuery(
     api.users.getUserByClerkId,
@@ -46,47 +42,44 @@ export default function BrandStep4AdminUsers({
     field: "role" | "phone" | "isPrimary",
     value: string | boolean
   ) => {
-    const updatedUsers = [...formData.adminUsers];
+    const updatedUsers = [...adminUsers];
     updatedUsers[index] = { ...updatedUsers[index], [field]: value };
-    updateFormData({ adminUsers: updatedUsers });
+    setValue("adminUsers", updatedUsers);
   };
 
   const addAdminUser = () => {
-    updateFormData({
-      adminUsers: [
-        ...formData.adminUsers,
-        {
-          name: "",
-          email: "",
-          role: "",
-          phone: "",
-          isPrimary: false,
-        },
-      ],
-    });
+    setValue("adminUsers", [
+      ...adminUsers,
+      {
+        userId: "",
+        role: "",
+        phone: "",
+        isPrimary: false,
+      },
+    ]);
   };
 
   const removeAdminUser = (index: number) => {
-    if (formData.adminUsers.length > 1) {
-      const updatedUsers = formData.adminUsers.filter((_, i) => i !== index);
-      updateFormData({ adminUsers: updatedUsers });
+    if (adminUsers.length > 1) {
+      const updatedUsers = adminUsers.filter((_: any, i: number) => i !== index);
+      setValue("adminUsers", updatedUsers);
     }
   };
 
   const setPrimaryUser = (index: number) => {
-    const updatedUsers = formData.adminUsers.map((user, i) => ({
+    const updatedUsers = adminUsers.map((user: any, i: number) => ({
       ...user,
       isPrimary: i === index,
     }));
-    updateFormData({ adminUsers: updatedUsers });
+    setValue("adminUsers", updatedUsers);
   };
 
   // Simplified validation - only check if we have at least one complete admin user who is primary
   const isFormValid =
-    formData.adminUsers.length > 0 &&
-    formData.adminUsers.some(
-      (adminUser) =>
-        adminUser.role.trim() && adminUser.phone.trim() && adminUser.isPrimary
+    adminUsers.length > 0 &&
+    adminUsers.some(
+      (adminUser: any) =>
+        adminUser.role && adminUser.role.trim() && adminUser.phone && adminUser.phone.trim() && adminUser.isPrimary
     );
 
   return (
@@ -131,7 +124,7 @@ export default function BrandStep4AdminUsers({
       </Card>
 
       <div className="space-y-4">
-        {formData.adminUsers.map((adminUser, index) => (
+        {adminUsers.map((adminUser: any, index: number) => (
           <Card
             key={index}
             className={`p-4 ${index === 0 ? "border-emerald-200 bg-emerald-50" : ""}`}
@@ -169,7 +162,7 @@ export default function BrandStep4AdminUsers({
                       Set Primary
                     </Button>
                   )}
-                  {formData.adminUsers.length > 1 && index !== 0 && (
+                  {adminUsers.length > 1 && index !== 0 && (
                     <Button
                       type="button"
                       variant="outline"
