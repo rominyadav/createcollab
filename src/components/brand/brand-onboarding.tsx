@@ -165,7 +165,7 @@ export default function BrandOnboarding() {
         socialMedia: formData.socialMedia,
         location: formData.location,
         documents: formData.documents,
-        adminUsers: formData.adminUsers,
+        // adminUsers removed, backend sets it
       });
       router.push(`/brand/${brandId}/${convexUser._id}`);
     } catch (error) {

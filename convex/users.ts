@@ -44,7 +44,7 @@ export const getUserByClerkId = query({
       .query("users")
       .withIndex("by_clerk_id", (q) => q.eq("clerkId", identity.subject))
       .first();
-    if (!user) throw new Error("User not found");
+    if (!user) return null;
     if (user.clerkId !== args.clerkId) throw new Error("Unauthorized");
     return user;
   },
