@@ -1,24 +1,26 @@
 "use client";
 
-import { useFormContext } from "react-hook-form";
-
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
-
-
 
 interface BrandStep1Props {
   onNext: () => void;
   onFinishLater: () => void;
 }
 
-export default function BrandStep1BasicInfo({ onNext, onFinishLater }: BrandStep1Props) {
-  const { register, handleSubmit, formState: { errors, isValid } } = useFormContext();
-  const onSubmit = () => {
-    onNext();
-  };
+export default function BrandStep1BasicInfo({
+  onNext,
+  onFinishLater,
+}: BrandStep1Props) {
   const industries = [
     "Technology",
     "Fashion",
@@ -53,123 +55,79 @@ export default function BrandStep1BasicInfo({ onNext, onFinishLater }: BrandStep
   ];
 
   return (
-    <form
-      onSubmit={handleSubmit(onSubmit)}
-      className="animate-in fade-in-50 space-y-4 duration-300"
-    >
+    <div className="animate-in fade-in-50 space-y-4 duration-300">
       <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
         <div className="space-y-2">
           <Label htmlFor="companyName">Company Name *</Label>
-          <Input
-            id="companyName"
-            placeholder="Enter company name"
-            {...register("companyName")}
-          />
-          {typeof errors.companyName?.message === "string" && (
-            <p className="text-sm text-red-500">{errors.companyName.message}</p>
-          )}
+          <Input id="companyName" placeholder="Enter company name" />
         </div>
 
         <div className="space-y-2">
           <Label htmlFor="industry">Industry *</Label>
-          <select
-            id="industry"
-            {...register("industry")}
-            className="border-input bg-background ring-offset-background placeholder:text-muted-foreground focus-visible:ring-ring flex h-10 w-full rounded-md border px-3 py-2 text-sm file:border-0 file:bg-transparent file:text-sm file:font-medium focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:outline-none disabled:cursor-not-allowed disabled:opacity-50"
-          >
-            <option value="">Select industry</option>
-            {industries.map((industry) => (
-              <option key={industry} value={industry}>
-                {industry}
-              </option>
-            ))}
-          </select>
-          {typeof errors.industry?.message === "string" && (
-            <p className="text-sm text-red-500">{errors.industry.message}</p>
-          )}
+          <Select>
+            <SelectTrigger>
+              <SelectValue placeholder="Select industry" />
+            </SelectTrigger>
+            <SelectContent>
+              {industries.map((industry) => (
+                <SelectItem key={industry} value={industry}>
+                  {industry}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
         </div>
 
         <div className="space-y-2">
           <Label htmlFor="email">Business Email *</Label>
-          <Input
-            id="email"
-            type="email"
-            placeholder="contact@company.com"
-            {...register("email")}
-          />
-          {typeof errors.email?.message === "string" && (
-            <p className="text-sm text-red-500">{errors.email.message}</p>
-          )}
+          <Input id="email" type="email" placeholder="contact@company.com" />
         </div>
 
         <div className="space-y-2">
           <Label htmlFor="phone">Phone Number *</Label>
-          <Input
-            id="phone"
-            placeholder="+977-1-4444444"
-            {...register("phone")}
-          />
-          {typeof errors.phone?.message === "string" && (
-            <p className="text-sm text-red-500">{errors.phone.message}</p>
-          )}
+          <Input id="phone" placeholder="+977-1-4444444" />
         </div>
 
         <div className="space-y-2">
           <Label htmlFor="website">Website</Label>
-          <Input
-            id="website"
-            placeholder="https://www.company.com"
-            {...register("website")}
-          />
-          {typeof errors.website?.message === "string" && (
-            <p className="text-sm text-red-500">{errors.website.message}</p>
-          )}
+          <Input id="website" placeholder="https://www.company.com" />
         </div>
 
         <div className="space-y-2">
           <Label htmlFor="founded">Founded Year *</Label>
-          <Input id="founded" placeholder="2020" {...register("founded")} />
-          {typeof errors.founded?.message === "string" && (
-            <p className="text-sm text-red-500">{errors.founded.message}</p>
-          )}
+          <Input id="founded" placeholder="2020" />
         </div>
 
         <div className="space-y-2">
           <Label htmlFor="employees">Company Size *</Label>
-          <select
-            id="employees"
-            {...register("employees")}
-            className="border-input bg-background ring-offset-background placeholder:text-muted-foreground focus-visible:ring-ring flex h-10 w-full rounded-md border px-3 py-2 text-sm file:border-0 file:bg-transparent file:text-sm file:font-medium focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:outline-none disabled:cursor-not-allowed disabled:opacity-50"
-          >
-            <option value="">Select size</option>
-            {employeeSizes.map((size) => (
-              <option key={size} value={size}>
-                {size} employees
-              </option>
-            ))}
-          </select>
-          {typeof errors.employees?.message === "string" && (
-            <p className="text-sm text-red-500">{errors.employees.message}</p>
-          )}
+          <Select>
+            <SelectTrigger>
+              <SelectValue placeholder="Select size" />
+            </SelectTrigger>
+            <SelectContent>
+              {employeeSizes.map((size) => (
+                <SelectItem key={size} value={size}>
+                  {size} employees
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
         </div>
 
         <div className="space-y-2">
           <Label htmlFor="revenue">Annual Revenue *</Label>
-          <select
-            id="revenue"
-            {...register("revenue")}
-            className="border-input bg-background ring-offset-background placeholder:text-muted-foreground focus-visible:ring-ring flex h-10 w-full rounded-md border px-3 py-2 text-sm file:border-0 file:bg-transparent file:text-sm file:font-medium focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:outline-none disabled:cursor-not-allowed disabled:opacity-50"
-          >
-            <option value="">Select range</option>
-            {revenueRanges.map((range) => (
-              <option key={range} value={range}>
-                {range}
-              </option>
-            ))}
-          </select>
-          {typeof errors.revenue?.message === "string" && (
-            <p className="text-sm text-red-500">{errors.revenue.message}</p>
-          )}
+          <Select>
+            <SelectTrigger>
+              <SelectValue placeholder="Select range" />
+            </SelectTrigger>
+            <SelectContent>
+              {revenueRanges.map((range) => (
+                <SelectItem key={range} value={range}>
+                  {range}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
         </div>
       </div>
 
@@ -178,13 +136,9 @@ export default function BrandStep1BasicInfo({ onNext, onFinishLater }: BrandStep
         <Textarea
           id="description"
           placeholder="Describe your company and what you do..."
-          {...register("description")}
           rows={3}
           className="resize-none"
         />
-        {typeof errors.description?.message === "string" && (
-          <p className="text-sm text-red-500">{errors.description.message}</p>
-        )}
       </div>
 
       <div className="flex gap-3 pt-4">
@@ -196,16 +150,10 @@ export default function BrandStep1BasicInfo({ onNext, onFinishLater }: BrandStep
         >
           Finish Later
         </Button>
-        <Button type="submit" className="flex-1" disabled={!isValid}>
+        <Button type="button" className="flex-1" onClick={onNext}>
           Next
         </Button>
       </div>
-
-      {!isValid && Object.keys(errors).length > 0 && (
-        <p className="text-muted-foreground text-center text-xs">
-          Please fix the errors above to continue
-        </p>
-      )}
-    </form>
+    </div>
   );
 }

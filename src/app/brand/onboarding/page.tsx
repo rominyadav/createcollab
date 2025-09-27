@@ -1,8 +1,7 @@
 "use client";
 
+import { redirect } from "next/navigation";
 import { useEffect } from "react";
-
-import BrandOnboarding from "@/components/brand/brand-onboarding";
 
 import { assignBrandRole } from "@/features/auth/actions/update-role";
 
@@ -11,5 +10,5 @@ export default function BrandOnboardingPage() {
     assignBrandRole();
   }, []);
 
-  return <BrandOnboarding />;
+  redirect("/brand/onboarding/step-1");
 }

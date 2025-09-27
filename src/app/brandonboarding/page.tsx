@@ -1,5 +1,7 @@
-import BrandOnboarding from "@/components/brand/brand-onboarding";
+"use client";
+
+import { redirect } from "next/navigation";
 
 export default function BrandAfterLoginPage() {
-  return <BrandOnboarding />;
+  redirect("/brand/onboarding/step-1");
 }

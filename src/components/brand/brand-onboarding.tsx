@@ -2,10 +2,10 @@
 
 import { useRouter } from "next/navigation";
 import React, { useEffect } from "react";
-import { FormProvider, useForm } from "react-hook-form";
 
 import { useUser } from "@clerk/nextjs";
 import { useMutation, useQuery } from "convex/react";
+import { FormProvider, useForm } from "react-hook-form";
 
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Progress } from "@/components/ui/progress";
@@ -113,19 +113,23 @@ export default function BrandOnboarding({ step }: { step?: number }) {
   };
 
   const handleNext = () => {
-    if (typeof step === 'number') {
+    if (typeof step === "number") {
       // In step-based routing, navigate to the next step route
       const nextStep = step + 1;
-      let nextPath = '';
+      let nextPath = "";
       switch (nextStep) {
         case 2:
-          nextPath = '/brand/onboarding/brand-presence'; break;
+          nextPath = "/brand/onboarding/step-2";
+          break;
         case 3:
-          nextPath = '/brand/onboarding/brand-documents'; break;
+          nextPath = "/brand/onboarding/step-3";
+          break;
         case 4:
-          nextPath = '/brand/onboarding/admin-users'; break;
+          nextPath = "/brand/onboarding/step-4";
+          break;
         default:
-          nextPath = '/brands'; break;
+          nextPath = "/brands";
+          break;
       }
       router.push(nextPath);
     } else {
@@ -136,19 +140,23 @@ export default function BrandOnboarding({ step }: { step?: number }) {
   };
 
   const handleBack = () => {
-    if (typeof step === 'number') {
+    if (typeof step === "number") {
       // In step-based routing, navigate to the previous step route
       const prevStep = step - 1;
-      let prevPath = '';
+      let prevPath = "";
       switch (prevStep) {
         case 1:
-          prevPath = '/brand/onboarding/brand-info'; break;
+          prevPath = "/brand/onboarding/step-1";
+          break;
         case 2:
-          prevPath = '/brand/onboarding/brand-presence'; break;
+          prevPath = "/brand/onboarding/step-2";
+          break;
         case 3:
-          prevPath = '/brand/onboarding/brand-documents'; break;
+          prevPath = "/brand/onboarding/step-3";
+          break;
         default:
-          prevPath = '/brands'; break;
+          prevPath = "/brands";
+          break;
       }
       router.push(prevPath);
     } else {
@@ -210,7 +218,7 @@ export default function BrandOnboarding({ step }: { step?: number }) {
   };
 
   // Use step prop if provided, otherwise use local state
-  const stepToShow = typeof step === 'number' ? step : currentStep;
+  const stepToShow = typeof step === "number" ? step : currentStep;
   return (
     <FormProvider {...methods}>
       <div className="flex min-h-screen items-center justify-center bg-gradient-to-br from-slate-50 to-slate-100 p-4">
@@ -234,16 +242,10 @@ export default function BrandOnboarding({ step }: { step?: number }) {
               />
             )}
             {stepToShow === 2 && (
-              <BrandStep2SocialMedia
-                onNext={handleNext}
-                onBack={handleBack}
-              />
+              <BrandStep2SocialMedia onNext={handleNext} onBack={handleBack} />
             )}
             {stepToShow === 3 && (
-              <BrandStep3Documents
-                onNext={handleNext}
-                onBack={handleBack}
-              />
+              <BrandStep3Documents onNext={handleNext} onBack={handleBack} />
             )}
             {stepToShow === 4 && (
               <BrandStep4AdminUsers

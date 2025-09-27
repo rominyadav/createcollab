@@ -1,7 +1,8 @@
 "use client";
 
+import { useEffect, useState } from "react";
+
 import { useUser } from "@clerk/nextjs";
-import { useQuery } from "convex/react";
 
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -9,23 +10,46 @@ import { Card, CardContent } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 
-import { useFormContext } from "react-hook-form";
-import { api } from "../../../../convex/_generated/api";
-
-
 interface BrandStep4Props {
   onSubmit: () => void;
   onBack: () => void;
 }
 
-export default function BrandStep4AdminUsers({ onSubmit, onBack }: BrandStep4Props) {
-  const { setValue, getValues, watch } = useFormContext();
-  const adminUsers = watch("adminUsers");
+interface AdminUser {
+  userId: string;
+  name: string;
+  email: string;
+  role: string;
+  phone: string;
+  isPrimary: boolean;
+}
+
+export default function BrandStep4AdminUsers({
+  onSubmit,
+  onBack,
+}: BrandStep4Props) {
   const { user } = useUser();
-  const convexUser = useQuery(
-    api.users.getUserByClerkId,
-    user?.id ? { clerkId: user.id } : "skip"
-  );
+  const [adminUsers, setAdminUsers] = useState<AdminUser[]>([]);
+
+  // Auto-populate the first user with Clerk auth details
+  useEffect(() => {
+    if (user && adminUsers.length === 0) {
+      setAdminUsers([
+        {
+          userId: user.id,
+          name:
+            user.fullName ||
+            `${user.firstName || ""} ${user.lastName || ""}`.trim() ||
+            "",
+          email: user.primaryEmailAddress?.emailAddress || "",
+          role: "",
+          phone: "",
+          isPrimary: true,
+        },
+      ]);
+    }
+  }, [user, adminUsers.length]);
+
   const commonRoles = [
     "CEO",
     "Founder",
@@ -39,19 +63,23 @@ export default function BrandStep4AdminUsers({ onSubmit, onBack }: BrandStep4Pro
 
   const updateAdminUser = (
     index: number,
-    field: "role" | "phone" | "isPrimary",
+    field: keyof AdminUser,
     value: string | boolean
   ) => {
-    const updatedUsers = [...adminUsers];
-    updatedUsers[index] = { ...updatedUsers[index], [field]: value };
-    setValue("adminUsers", updatedUsers);
+    setAdminUsers((prev) => {
+      const updated = [...prev];
+      updated[index] = { ...updated[index], [field]: value };
+      return updated;
+    });
   };
 
   const addAdminUser = () => {
-    setValue("adminUsers", [
-      ...adminUsers,
+    setAdminUsers((prev) => [
+      ...prev,
       {
         userId: "",
+        name: "",
+        email: "",
         role: "",
         phone: "",
         isPrimary: false,
@@ -60,27 +88,19 @@ export default function BrandStep4AdminUsers({ onSubmit, onBack }: BrandStep4Pro
   };
 
   const removeAdminUser = (index: number) => {
-    if (adminUsers.length > 1) {
-      const updatedUsers = adminUsers.filter((_: any, i: number) => i !== index);
-      setValue("adminUsers", updatedUsers);
+    if (adminUsers.length > 1 && index !== 0) {
+      setAdminUsers((prev) => prev.filter((_, i) => i !== index));
     }
   };
 
   const setPrimaryUser = (index: number) => {
-    const updatedUsers = adminUsers.map((user: any, i: number) => ({
-      ...user,
-      isPrimary: i === index,
-    }));
-    setValue("adminUsers", updatedUsers);
-  };
-
-  // Simplified validation - only check if we have at least one complete admin user who is primary
-  const isFormValid =
-    adminUsers.length > 0 &&
-    adminUsers.some(
-      (adminUser: any) =>
-        adminUser.role && adminUser.role.trim() && adminUser.phone && adminUser.phone.trim() && adminUser.isPrimary
+    setAdminUsers((prev) =>
+      prev.map((user, i) => ({
+        ...user,
+        isPrimary: i === index,
+      }))
     );
+  };
 
   return (
     <div className="animate-in fade-in-50 space-y-6 duration-300">
@@ -124,7 +144,7 @@ export default function BrandStep4AdminUsers({ onSubmit, onBack }: BrandStep4Pro
       </Card>
 
       <div className="space-y-4">
-        {adminUsers.map((adminUser: any, index: number) => (
+        {adminUsers.map((adminUser, index) => (
           <Card
             key={index}
             className={`p-4 ${index === 0 ? "border-emerald-200 bg-emerald-50" : ""}`}
@@ -180,18 +200,27 @@ export default function BrandStep4AdminUsers({ onSubmit, onBack }: BrandStep4Pro
                 <div className="space-y-2">
                   <Label>Full Name *</Label>
                   <Input
-                    value={index === 0 && convexUser ? convexUser.name : ""}
-                    disabled
-                    className="h-8 bg-gray-50 text-sm"
+                    value={adminUser.name}
+                    onChange={(e) =>
+                      updateAdminUser(index, "name", e.target.value)
+                    }
+                    disabled={index === 0}
+                    className={`h-8 text-sm ${index === 0 ? "bg-gray-50" : ""}`}
+                    placeholder="Enter full name"
                   />
                 </div>
 
                 <div className="space-y-2">
                   <Label>Email *</Label>
                   <Input
-                    value={index === 0 && convexUser ? convexUser.email : ""}
-                    disabled
-                    className="h-8 bg-gray-50 text-sm"
+                    value={adminUser.email}
+                    onChange={(e) =>
+                      updateAdminUser(index, "email", e.target.value)
+                    }
+                    disabled={index === 0}
+                    className={`h-8 text-sm ${index === 0 ? "bg-gray-50" : ""}`}
+                    placeholder="Enter email address"
+                    type="email"
                   />
                 </div>
 
@@ -288,22 +317,10 @@ export default function BrandStep4AdminUsers({ onSubmit, onBack }: BrandStep4Pro
         >
           Back
         </Button>
-        <Button
-          type="button"
-          className="flex-1"
-          onClick={onSubmit}
-          disabled={!isFormValid}
-        >
+        <Button type="button" className="flex-1" onClick={onSubmit}>
           Submit Application
         </Button>
       </div>
-
-      {!isFormValid && (
-        <p className="text-muted-foreground text-center text-xs">
-          Please ensure the primary admin user has all required details filled
-          in
-        </p>
-      )}
     </div>
   );
 }

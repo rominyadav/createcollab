@@ -1,13 +1,18 @@
 "use client";
 
+import { useState } from "react";
+
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { Select } from "@/components/ui/select";
-
-import { useFormContext } from "react-hook-form";
-import type { BrandOnboardingData } from "../brand-onboarding";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 
 interface BrandStep2Props {
   onNext: () => void;
@@ -46,8 +51,20 @@ const socialPlatforms = [
 ] as const;
 
 function BrandStep2SocialMedia({ onNext, onBack }: BrandStep2Props) {
-  const { setValue, getValues, watch } = useFormContext<BrandOnboardingData>();
-  const formData = getValues();
+  const [socialConnections, setSocialConnections] = useState({
+    facebook: { connected: false, accountName: "" },
+    instagram: { connected: false, accountName: "" },
+    twitter: { connected: false, accountName: "" },
+    linkedin: { connected: false, accountName: "" },
+  });
+
+  const [location, setLocation] = useState({
+    country: "",
+    province: "",
+    city: "",
+    address: "",
+  });
+
   const locationData = {
     Nepal: {
       "Koshi Province": ["Jhapa", "Ilam", "Panchthar"],
@@ -62,64 +79,59 @@ function BrandStep2SocialMedia({ onNext, onBack }: BrandStep2Props) {
 
   const countries = Object.keys(locationData);
   const provinces =
-    formData.location.country === "Nepal"
+    location.country === "Nepal"
       ? Object.keys(locationData.Nepal)
-      : formData.location.country === "India"
+      : location.country === "India"
         ? Object.keys(locationData.India)
         : [];
 
   const cities =
-    formData.location.country === "Nepal" && formData.location.province
+    location.country === "Nepal" && location.province
       ? locationData.Nepal[
-      formData.location.province as keyof typeof locationData.Nepal
-      ] || []
-      : formData.location.country === "India" && formData.location.province
-        ? locationData.India[
-        formData.location.province as keyof typeof locationData.India
+          location.province as keyof typeof locationData.Nepal
         ] || []
+      : location.country === "India" && location.province
+        ? locationData.India[
+            location.province as keyof typeof locationData.India
+          ] || []
         : [];
 
-  const handleSocialConnect = (
-    platform: keyof BrandOnboardingData["socialMedia"]
-  ) => {
-    // Mock OAuth connection - in real app this would trigger OAuth flow
+  const handleSocialConnect = (platform: keyof typeof socialConnections) => {
     const mockAccountNames = {
       facebook: "@YourBrandPage",
       instagram: "@yourbrand",
       twitter: "@YourBrand",
       linkedin: "Your Company",
     };
-    const isConnected = getValues(`socialMedia.${platform}.connected`);
-    setValue(`socialMedia.${platform}.connected`, !isConnected);
-    setValue(
-      `socialMedia.${platform}.accountName`,
-      !isConnected ? mockAccountNames[platform] : undefined
-    );
+
+    setSocialConnections((prev) => ({
+      ...prev,
+      [platform]: {
+        connected: !prev[platform].connected,
+        accountName: !prev[platform].connected
+          ? mockAccountNames[platform]
+          : "",
+      },
+    }));
   };
 
-  const updateLocation = (
-    field: keyof BrandOnboardingData["location"],
-    value: string
-  ) => {
-    setValue(`location.${field}`, value);
-    // Reset dependent fields when country or province changes
-    if (field === "country") {
-      setValue("location.province", "");
-      setValue("location.city", "");
-    } else if (field === "province") {
-      setValue("location.city", "");
-    }
+  const updateLocation = (field: keyof typeof location, value: string) => {
+    setLocation((prev) => {
+      const updated = { ...prev, [field]: value };
+
+      // Reset dependent fields when country or province changes
+      if (field === "country") {
+        updated.province = "";
+        updated.city = "";
+      } else if (field === "province") {
+        updated.city = "";
+      }
+
+      return updated;
+    });
   };
 
-  const location = watch("location");
-  const isFormValid =
-    location.address &&
-    location.country &&
-    location.province &&
-    location.city;
-
-  const socialMedia = watch("socialMedia");
-  const connectedCount = Object.values(socialMedia).filter(
+  const connectedCount = Object.values(socialConnections).filter(
     (platform) => platform.connected
   ).length;
 
@@ -136,8 +148,8 @@ function BrandStep2SocialMedia({ onNext, onBack }: BrandStep2Props) {
 
         <div className="grid gap-3">
           {socialPlatforms.map((platform) => {
-            const isConnected = socialMedia[platform.key].connected;
-            const accountName = socialMedia[platform.key].accountName;
+            const isConnected = socialConnections[platform.key].connected;
+            const accountName = socialConnections[platform.key].accountName;
 
             return (
               <Card
@@ -194,35 +206,43 @@ function BrandStep2SocialMedia({ onNext, onBack }: BrandStep2Props) {
           <div className="space-y-2">
             <Label htmlFor="country">Country *</Label>
             <Select
-              id="country"
               value={location.country}
-              onChange={(e) => updateLocation("country", e.target.value)}
-              placeholder="Select country"
+              onValueChange={(value) => updateLocation("country", value)}
             >
-              {countries.map((country) => (
-                <option key={country} value={country}>
-                  {country}
-                </option>
-              ))}
+              <SelectTrigger>
+                <SelectValue placeholder="Select country" />
+              </SelectTrigger>
+              <SelectContent>
+                {countries.map((country) => (
+                  <SelectItem key={country} value={country}>
+                    {country}
+                  </SelectItem>
+                ))}
+              </SelectContent>
             </Select>
           </div>
 
           {location.country && (
             <div className="space-y-2">
               <Label htmlFor="province">
-                {formData.location.country === "Nepal" ? "Province" : "State"} *
+                {location.country === "Nepal" ? "Province" : "State"} *
               </Label>
               <Select
-                id="province"
                 value={location.province}
-                onChange={(e) => updateLocation("province", e.target.value)}
-                placeholder={`Select ${location.country === "Nepal" ? "province" : "state"}`}
+                onValueChange={(value) => updateLocation("province", value)}
               >
-                {provinces.map((province) => (
-                  <option key={province} value={province}>
-                    {province}
-                  </option>
-                ))}
+                <SelectTrigger>
+                  <SelectValue
+                    placeholder={`Select ${location.country === "Nepal" ? "province" : "state"}`}
+                  />
+                </SelectTrigger>
+                <SelectContent>
+                  {provinces.map((province) => (
+                    <SelectItem key={province} value={province}>
+                      {province}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
               </Select>
             </div>
           )}
@@ -231,16 +251,19 @@ function BrandStep2SocialMedia({ onNext, onBack }: BrandStep2Props) {
             <div className="space-y-2">
               <Label htmlFor="city">City *</Label>
               <Select
-                id="city"
                 value={location.city}
-                onChange={(e) => updateLocation("city", e.target.value)}
-                placeholder="Select city"
+                onValueChange={(value) => updateLocation("city", value)}
               >
-                {cities.map((city) => (
-                  <option key={city} value={city}>
-                    {city}
-                  </option>
-                ))}
+                <SelectTrigger>
+                  <SelectValue placeholder="Select city" />
+                </SelectTrigger>
+                <SelectContent>
+                  {cities.map((city) => (
+                    <SelectItem key={city} value={city}>
+                      {city}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
               </Select>
             </div>
           )}
@@ -266,21 +289,10 @@ function BrandStep2SocialMedia({ onNext, onBack }: BrandStep2Props) {
         >
           Back
         </Button>
-        <Button
-          type="button"
-          className="flex-1"
-          onClick={onNext}
-          disabled={!isFormValid}
-        >
+        <Button type="button" className="flex-1" onClick={onNext}>
           Next
         </Button>
       </div>
-
-      {!isFormValid && (
-        <p className="text-muted-foreground text-center text-xs">
-          Please fill in all required location fields to continue
-        </p>
-      )}
     </div>
   );
 }

@@ -1,57 +1,42 @@
 "use client";
 
 import { useState } from "react";
-import { useFormContext } from "react-hook-form";
 
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 
-import type { BrandOnboardingData } from "../brand-onboarding";
-
-
 interface BrandStep3Props {
   onNext: () => void;
   onBack: () => void;
 }
 
-import { useEffect } from "react";
-
-export default function BrandStep3Documents({ onNext, onBack }: BrandStep3Props) {
-  const { setValue, getValues, watch } = useFormContext<BrandOnboardingData>();
-  const documents = watch("documents");
+export default function BrandStep3Documents({
+  onNext,
+  onBack,
+}: BrandStep3Props) {
   const [taxType, setTaxType] = useState<"pan" | "vat">("pan");
-  useEffect(() => {
-    if (documents.panNumber) {
-      setTaxType("pan");
-    } else if (documents.vatNumber) {
-      setTaxType("vat");
-    }
-  }, [documents.panNumber, documents.vatNumber]);
+  const [documents, setDocuments] = useState({
+    panNumber: "",
+    vatNumber: "",
+    companyRegistration: "",
+    registrationNumber: "",
+  });
 
-  const updateDocuments = (
-    field: keyof BrandOnboardingData["documents"],
-    value: string
-  ) => {
-    setValue(`documents.${field}`, value);
+  const updateDocuments = (field: keyof typeof documents, value: string) => {
+    setDocuments((prev) => ({ ...prev, [field]: value }));
   };
 
   const handleTaxTypeChange = (type: "pan" | "vat") => {
     setTaxType(type);
     // Clear the other tax field when switching
     if (type === "pan") {
-      setValue("documents.vatNumber", "");
+      updateDocuments("vatNumber", "");
     } else {
-      setValue("documents.panNumber", "");
+      updateDocuments("panNumber", "");
     }
   };
-
-  const hasTaxNumber =
-    taxType === "pan"
-      ? documents.panNumber
-      : documents.vatNumber;
-  const isFormValid = hasTaxNumber && documents.companyRegistration;
 
   return (
     <div className="animate-in fade-in-50 space-y-6 duration-300">
@@ -102,7 +87,10 @@ export default function BrandStep3Documents({ onNext, onBack }: BrandStep3Props)
                   placeholder="ABCDE1234F"
                   value={documents.panNumber}
                   onChange={(e) =>
-                    updateDocuments("panNumber", (e.target.value || "").toUpperCase())
+                    updateDocuments(
+                      "panNumber",
+                      (e.target.value || "").toUpperCase()
+                    )
                   }
                   maxLength={10}
                   className="font-mono"
@@ -119,7 +107,10 @@ export default function BrandStep3Documents({ onNext, onBack }: BrandStep3Props)
                   placeholder="VAT123456789"
                   value={documents.vatNumber}
                   onChange={(e) =>
-                    updateDocuments("vatNumber", (e.target.value || "").toUpperCase())
+                    updateDocuments(
+                      "vatNumber",
+                      (e.target.value || "").toUpperCase()
+                    )
                   }
                   maxLength={15}
                   className="font-mono"
@@ -235,22 +226,10 @@ export default function BrandStep3Documents({ onNext, onBack }: BrandStep3Props)
         >
           Back
         </Button>
-        <Button
-          type="button"
-          className="flex-1"
-          onClick={onNext}
-          disabled={!isFormValid}
-        >
+        <Button type="button" className="flex-1" onClick={onNext}>
           Next
         </Button>
       </div>
-
-      {!isFormValid && (
-        <p className="text-muted-foreground text-center text-xs">
-          Please fill in {taxType.toUpperCase()} number and company registration
-          to continue
-        </p>
-      )}
     </div>
   );
 }
